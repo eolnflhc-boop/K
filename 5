@@ -1,0 +1,176 @@
+-- ==========================================
+-- SUN SHOP SCRIPT (Slap Edition)
+-- ==========================================
+
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+local Window = Rayfield:CreateWindow({
+   Name = "SUN SHOP",
+   LoadingTitle = "SUN SHOP Loading...",
+   LoadingSubtitle = "Slap & Utility Script",
+   ConfigurationSaving = { Enabled = false },
+   Discord = { Enabled = false },
+   KeySystem = false
+})
+
+-- ไอคอนรูปกล่องสำหรับการย่อหน้าต่าง
+Rayfield:ChangeIcon("rbxassetid://4483345998") 
+
+local MainTab = Window:CreateTab("Main Features", 4483345998)
+
+-- ------------------------------------------
+-- 1. ฟังก์ชัน: ตบสุดแรง (Max Slap Force)
+-- ------------------------------------------
+local MaxSlapActive = false
+MainTab:CreateToggle({
+   Name = "ตบสุดแรง (Max Slap Force)",
+   CurrentValue = false,
+   Flag = "MaxSlapFlag",
+   Callback = function(Value)
+      MaxSlapActive = Value
+      task.spawn(function()
+         while MaxSlapActive do
+            local char = game.Players.LocalPlayer.Character
+            if char then
+               -- ปรับความเร็ว/แรงกระแทกของถุงมือหรือ BodyVelocity
+               local tool = char:FindFirstChildOfClass("Tool")
+               if tool and tool:FindFirstChild("Handle") then
+                  for _, v in pairs(tool:GetDescendants()) do
+                     if v:IsA("NumberValue") and (v.Name:lower():find("knockback") or v.Name:lower():find("power")) then
+                        v.Value = 999999
+                     end
+                  end
+               end
+            end
+            task.wait(0.1)
+         end
+      end)
+   end,
+})
+
+-- ------------------------------------------
+-- 2. ฟังก์ชัน: ดูว่าศัตรูจะตบไปทางไหน (Slap Direction Indicator)
+-- ------------------------------------------
+local DirectionActive = false
+local DirectionLines = {}
+
+MainTab:CreateToggle({
+   Name = "ดูทิศทางตบศัตรู (Slap Direction)",
+   CurrentValue = false,
+   Flag = "DirectionFlag",
+   Callback = function(Value)
+      DirectionActive = Value
+      if not Value then
+         -- ลบเส้นบอกทิศทางทั้งหมดเมื่อปิด
+         for _, line in pairs(DirectionLines) do
+            if line then line:Remove() end
+         end
+         DirectionLines = {}
+      end
+   end,
+})
+
+-- แสดงเส้นบอกทิศทางการมอง/ตบของศัตรูแบบ Real-time
+game:GetService("RunService").RenderStepped:Connect(function()
+   if DirectionActive then
+      local localPlayer = game.Players.LocalPlayer
+      for _, player in pairs(game.Players:GetPlayers()) do
+         if player ~= localPlayer and player.Character and player.Character:FindFirstChild("Head") then
+            local head = player.Character.Head
+            local line = DirectionLines[player.Name] or Drawing.new("Line")
+            
+            local startPos, startVisible = workspace.CurrentCamera:WorldToViewportPoint(head.Position)
+            local endPos, endVisible = workspace.CurrentCamera:WorldToViewportPoint(head.Position + (head.CFrame.LookVector * 10))
+            
+            if startVisible and endVisible then
+               line.From = Vector2.new(startPos.X, startPos.Y)
+               line.To = Vector2.new(endPos.X, endPos.Y)
+               line.Color = Color3.fromRGB(255, 0, 0) -- สีแดงบอกทิศทางตบ
+               line.Thickness = 2
+               line.Visible = true
+               DirectionLines[player.Name] = line
+            else
+               line.Visible = false
+            end
+         elseif DirectionLines[player.Name] then
+            DirectionLines[player.Name].Visible = false
+         end
+      end
+   end
+end)
+
+-- ------------------------------------------
+-- 3. ฟังก์ชัน: กระโดดไม่จำกัด (Infinite Jump)
+-- ------------------------------------------
+local InfJumpActive = false
+MainTab:CreateToggle({
+   Name = "กระโดดไม่จำกัด (Infinite Jump)",
+   CurrentValue = false,
+   Flag = "InfJumpFlag",
+   Callback = function(Value)
+      InfJumpActive = Value
+   end,
+})
+
+game:GetService("UserInputService").JumpRequest:Connect(function()
+   if InfJumpActive then
+      local char = game.Players.LocalPlayer.Character
+      if char and char:FindFirstChildOfClass("Humanoid") then
+         char:FindFirstChildOfClass("Humanoid"):ChangeState("Jumping")
+      end
+   end
+end)
+
+-- ------------------------------------------
+-- 4. ฟังก์ชัน: เดินทะลุ (Noclip)
+-- ------------------------------------------
+local NoclipActive = false
+MainTab:CreateToggle({
+   Name = "เดินทะลุสิ่งกีดขวาง (Noclip)",
+   CurrentValue = false,
+   Flag = "NoclipFlag",
+   Callback = function(Value)
+      NoclipActive = Value
+   end,
+})
+
+game:GetService("RunService").Stepped:Connect(function()
+   if NoclipActive then
+      local char = game.Players.LocalPlayer.Character
+      if char then
+         for _, part in pairs(char:GetDescendants()) do
+            if part:IsA("BasePart") then
+               part.CanCollide = false
+            end
+         end
+      end
+   end
+end)
+
+-- ------------------------------------------
+-- 5. ฟังก์ชัน: ปรับความเร็วรถ (Vehicle Speed 1-1000)
+-- ------------------------------------------
+MainTab:CreateSlider({
+   Name = "ปรับความเร็วรถ (Vehicle Speed)",
+   Range = {1, 1000},
+   Increment = 1,
+   Suffix = "Speed",
+   CurrentValue = 100,
+   Flag = "VehicleSpeedFlag",
+   Callback = function(Value)
+      local char = game.Players.LocalPlayer.Character
+      if char and char:FindFirstChildOfClass("Humanoid") then
+         local hum = char:FindFirstChildOfClass("Humanoid")
+         if hum.SeatPart and hum.SeatPart:IsA("VehicleSeat") then
+            hum.SeatPart.MaxSpeed = Value
+         end
+      end
+   end,
+})
+
+Rayfield:Notify({
+   Title = "SUN SHOP Loaded!",
+   Content = "โหลดสคริปต์สำเร็จ พร้อมใช้งานแล้ว",
+   Duration = 4,
+   Image = 4483345998,
+})
